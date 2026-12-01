@@ -1,0 +1,127 @@
+# ClaudeHouse
+
+ClaudeHouse keeps a work log of everything you do with Claude Code (every prompt, task and screenshot, across all your sessions and projects) and shows it on a dashboard on your own computer. At the end of the day you open it and see what you made.
+
+It has two parts: the **worklog** plugin for Claude Code, and a small local app that reads Claude Code's own session files. Nothing to install from npm, nothing leaves your computer.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add Radiacee/claudehouse
+/plugin install worklog@radiacee
+```
+
+Restart Claude Code, then open the dashboard:
+
+```
+/worklog:dashboard
+```
+
+It opens `http://127.0.0.1:4777/` in your browser. You need Node.js 18 or newer (Claude Code already requires it).
+
+## What gets recorded, and from where
+
+| What | Where it comes from |
+| --- | --- |
+| Sessions, prompts, Claude's replies, tools used, files changed | Claude Code's session files in `~/.claude/projects/` (read, never changed) |
+| Tasks and to-do lists (done or open) | The same session files (Claude's task list) |
+| Screenshots | See below |
+| Session start/end, task created/completed | The plugin's hooks |
+| Your own notes | `/worklog:note` or the "Add a note" box on the dashboard |
+
+Sessions from before you installed the plugin show up too, as long as Claude Code still has their files. A **turn** is one prompt you typed and everything Claude did until your next prompt. "Active time" is an estimate (each turn's duration, capped at 30 minutes), not a timesheet.
+
+## Screenshots
+
+Screenshots come from three places:
+
+1. **Images Claude saw.** Browser screenshots (Claude in Chrome, Playwright), Figma and Webflow snapshots, images Claude read from disk, and images you pasted into a prompt. They are taken out of the session files automatically and attached to the turn they belong to.
+2. **Desktop captures.** When Claude completes a task, and at the end of a turn at most once every 10 minutes per session, the plugin takes a screenshot of your screen with your system's own tool (`screencapture` on macOS, PowerShell on Windows, `grim`, `gnome-screenshot`, `scrot` or `import` on Linux). These stay on your computer.
+   - **macOS:** the first capture needs Screen Recording permission for your terminal app (System Settings, Privacy & Security, Screen Recording). Without it you get only the desktop wallpaper.
+   - Skipped automatically in cloud sessions and when no capture tool is available.
+3. **Manual.** `/worklog:note "Client approved the hero" --shot ~/Desktop/hero.png`
+
+To change desktop captures, create or edit `~/.claudehouse/config.json`:
+
+```json
+{ "screenshots": { "desktop": "off" } }
+```
+
+`"auto"` (default) captures on task completion and at the end of turns, `"task"` only on task completion, `"off"` never. `"fromTranscripts": false` stops taking images out of session files.
+
+## Commands
+
+Inside Claude Code:
+
+| Command | What it does |
+| --- | --- |
+| `/worklog:today` | Prints today's work as a Markdown summary (ask for another day by name or date) |
+| `/worklog:dashboard` | Starts the dashboard if needed and opens it |
+| `/worklog:note` | Adds a note, optionally with an image |
+
+In a terminal (from this repository, or the plugin's folder):
+
+| Command | What it does |
+| --- | --- |
+| `node plugin/app/cli.js up --open` | Start the dashboard in the background and open it |
+| `node plugin/app/cli.js serve [--port N]` | Run the dashboard in this terminal (`npm start` does the same with `--open`) |
+| `node plugin/app/cli.js today [--date 2026-12-01] [--json]` | Print a day as Markdown or JSON |
+| `node plugin/app/cli.js scan [--force]` | Re-read all Claude Code session files |
+| `node plugin/app/cli.js note "text" [--shot file] [--project name]` | Add a note |
+| `node plugin/app/cli.js export [--date D] [--out DIR]` | Save one day as a folder you can open anywhere |
+| `node plugin/app/cli.js import <folder>` | Import a claude.ai data export (experimental) |
+| `node plugin/app/cli.js demo` | Create demo data in a temporary folder and print how to view it |
+| `node plugin/app/cli.js doctor` | Check the setup: folders, sessions found, last hook event, screenshot tool, dashboard |
+
+## Viewing on your phone
+
+The dashboard only listens on your own computer. To look at a day on your phone, export it:
+
+```
+node plugin/app/cli.js export --date 2026-12-01
+```
+
+This writes `claudehouse-2026-12-01/` with an `index.html` and a `shots/` folder. Open the HTML file in any browser, or put the folder in iCloud Drive, Google Drive or Dropbox and open it on the phone. It works offline.
+
+## Importing claude.ai chats (experimental)
+
+Chats on claude.ai (web and mobile) are not stored on your computer and there is no live connection to them. You can import them from a data export:
+
+1. On claude.ai, go to Settings, Privacy, Export data. You get an email with a download link.
+2. Unzip the download.
+3. Run `node plugin/app/cli.js import <unzipped folder>`.
+
+Chats appear as sessions marked `claude.ai`, grouped under their Project name (or "Claude chats"). The export format is not documented, so this may break if it changes.
+
+## Privacy
+
+- Everything stays on your computer, in `~/.claudehouse/`. Nothing is uploaded and the app makes no network requests.
+- The dashboard binds to `127.0.0.1` and refuses requests that do not come to a local address.
+- The dashboard and exports show your prompts, Claude's replies and screenshots, which may include client work or anything that was on your screen. Share exports deliberately.
+
+## Limits
+
+- No live sync of claude.ai chats; import an export instead.
+- No side panel inside Claude Code yet; the dashboard is a browser page.
+- Claude Code deletes old session files (after 30 days by default). ClaudeHouse keeps its own summary of each session, so the history stays, but sessions deleted before you installed ClaudeHouse cannot be recovered.
+- Desktop capture has not been tested on a real screen yet (it was built on a machine without one).
+
+## Uninstall and data
+
+```
+/plugin uninstall worklog@radiacee
+```
+
+Your log stays in `~/.claudehouse/` until you delete that folder. Set `CLAUDEHOUSE_HOME` to keep the data somewhere else, and `CLAUDE_CONFIG_DIR` if your Claude Code folder is not `~/.claude`. Hook problems are written to `~/.claudehouse/hook-errors.log`; they never interrupt Claude.
+
+## Development
+
+```
+npm test                                                   # unit and integration tests (Node's built-in runner)
+NODE_PATH=$(npm root -g) node test/e2e/browser-check.mjs   # real-browser check (needs Playwright and Chrome)
+npm run demo                                               # demo data for trying the dashboard
+```
+
+No dependencies and no build step. The plugin lives in `plugin/`; everything it runs is in `plugin/app/`.

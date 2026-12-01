@@ -1,0 +1,8 @@
+{
+  "name": "radiacee",
+  "owner": { "name": "Radiacee" },
+  "description": "Radiacee's Claude Code plugins.",
+  "plugins": [
+    { "name": "worklog", "source": "./plugin", "description": "Automatically records the tasks you do with Claude Code, with screenshots, and shows them on a local daily dashboard." }
+  ]
+}

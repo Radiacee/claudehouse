@@ -1,0 +1,18 @@
+{
+  "name": "worklog",
+  "displayName": "ClaudeHouse Worklog",
+  "version": "0.1.0",
+  "description": "Automatically records the tasks you do with Claude Code, with screenshots, and shows them on a local daily dashboard.",
+  "author": {
+    "name": "Radiacee"
+  },
+  "repository": "https://github.com/Radiacee/claudehouse",
+  "keywords": [
+    "worklog",
+    "dashboard",
+    "screenshots"
+  ],
+  "network": {
+    "hosts": []
+  }
+}
