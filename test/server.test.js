@@ -120,3 +120,32 @@ test('static files', async () => {
   assert.equal((await fetch(`${base}/nope.txt`)).status, 404);
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
 });
+
+test('search API', async () => {
+  const r = await fetch(`${base}/api/search?q=${encodeURIComponent('hero section')}`);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.ok(j.total >= 1);
+  assert.ok(j.results.some((x) => x.title === 'Build the hero section from the Figma file'));
+  assert.deepEqual(j.terms, ['hero', 'section']);
+  const none = await (await fetch(`${base}/api/search`)).json();
+  assert.deepEqual(none.results, []);
+  const markup = await (await fetch(`${base}/api/search?q=${encodeURIComponent('<script>')}`)).json();
+  assert.ok(markup.total >= 1);
+  const long = await fetch(`${base}/api/search?q=${'x'.repeat(5000)}`);
+  assert.equal(long.status, 200);
+  assert.ok((await long.json()).query.length <= 200);
+});
+
+test('range API', async () => {
+  const r = await fetch(`${base}/api/range/2026-11-30/2026-12-06`);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.days.length, 7);
+  assert.ok(j.totals.prompts >= 5);
+  assert.equal((await fetch(`${base}/api/range/2026-12-06/2026-11-30`)).status, 400);
+  assert.equal((await fetch(`${base}/api/range/2026-01-01/2026-12-01`)).status, 400);
+  assert.equal((await fetch(`${base}/api/range/abc/def`)).status, 400);
+  assert.equal((await fetch(`${base}/api/range/2026-12-01`)).status, 400);
+  assert.equal((await fetch(`${base}/api/range/2026-11-30/2026-12-06/extra`)).status, 400);
+});

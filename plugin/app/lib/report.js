@@ -1,4 +1,4 @@
-// Markdown summary of one day, for /worklog:today and the CLI.
+// Markdown summaries of a day or a week, for /worklog:today and the CLI.
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -51,5 +51,42 @@ export function dayMarkdown(day) {
     out.push('');
   }
   out.push(`Screenshots: ${t.shots}`);
+  return out.join('\n') + '\n';
+}
+
+function longDay(date, opts) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d, 12).toLocaleDateString('en-US', opts);
+}
+
+/** Markdown for a run of days built by buildRange(): totals, a line per day, per-project sums, tasks done and open. */
+export function rangeMarkdown(range) {
+  const t = range.totals;
+  const title = `Week of ${longDay(range.from, { month: 'short', day: 'numeric' })} to ${longDay(range.to, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  if (!t.activeDays) return `No Claude activity recorded from ${range.from} to ${range.to}.\n`;
+  const out = [];
+  out.push(`# ${title}${range.demo ? ' (demo data)' : ''}`, '');
+  out.push(`${duration(t.activeMs)} active on ${plural(t.activeDays, 'day')}, ${plural(t.sessions, 'session')}, ${plural(t.prompts, 'prompt')}, ${t.tasksDone}/${t.tasksTotal} tasks done, ${plural(t.filesTouched, 'file')} changed, ${plural(t.shots, 'screenshot')}.`, '');
+  out.push('## Days', '');
+  for (const d of range.days) {
+    const label = `${longDay(d.date, { weekday: 'short' })} ${d.date}`;
+    out.push(d.prompts || d.tasksTotal || d.shots
+      ? `- ${label}: ${duration(d.activeMs)}, ${plural(d.prompts, 'prompt')}, ${d.tasksDone} done${d.projects.length ? ` (${d.projects.map((p) => p.name).join(', ')})` : ''}`
+      : `- ${label}: no activity`);
+  }
+  out.push('', '## Projects', '');
+  for (const p of range.projects) out.push(`- ${p.name}: ${duration(p.activeMs)}, ${plural(p.prompts, 'prompt')}, ${p.tasksDone} done, ${plural(p.days, 'day')}`);
+  if (range.done.length) {
+    out.push('', '## Done', '');
+    for (const e of range.done) out.push(`- [x] ${oneLine(e.subject, 160)}${e.projectName ? ` (${e.projectName})` : ''}`);
+  }
+  if (range.open.length) {
+    out.push('', '## Still open', '');
+    for (const e of range.open) out.push(`- [ ] ${oneLine(e.subject, 160)}${e.status === 'in_progress' ? ' (in progress)' : ''}${e.projectName ? ` (${e.projectName})` : ''}`);
+  }
+  if (range.notes.length) {
+    out.push('', '## Notes', '');
+    for (const n of range.notes) out.push(`- ${n.date} ${oneLine(n.text, 200)}${n.projectName ? ` (${n.projectName})` : ''}`);
+  }
   return out.join('\n') + '\n';
 }

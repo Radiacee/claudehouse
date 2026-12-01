@@ -110,3 +110,22 @@ Never writes to stdout. Always exits 0. Every failure goes to `~/.claudehouse/ho
 ## Left to the builder
 
 File-internal structure, exact CSS, wording of empty states, markdown layout of `today`, demo content.
+
+## Version 0.2 (2026-12-01, evening)
+
+Asked for: "add some features that is most helpful like filters, research what users needs and implement it, and also add a loading state".
+
+What comparable tools lead with, and what people ask of them: every Claude Code history viewer puts **full-text search** and **filters by project and date** first; work-log and standup tools centre on a **paste-ready daily and weekly summary**; several offer **resuming a session**; usage tools centre on tokens and cost.
+
+Built:
+
+- **Loading state.** A progress bar across the top on every view switch; the old view dims while its replacement loads; a skeleton takes over if a different kind of view takes longer than 150 ms. `aria-busy` is set for screen readers.
+- **Day filters.** Text filter (prompts, replies, files, tasks, notes) with highlighted matches; All / Prompts / Tasks / Open tasks / Notes; With screenshots; project. Filters persist from day to day and work in the exported page.
+- **Search** across all history (`/api/search`, `cli.js search`), results grouped by day, each opening its day at that entry.
+- **Week view** (`/api/range/:from/:to`, `cli.js week`): active time per day, per-project totals, done and still-open tasks.
+- **Copy summary** on Day (follows the filters) and Week, as Markdown.
+- **Sessions filters**: text, project, time window, sort. Project cards open that project's sessions.
+- **Resume command** on a session's page.
+- Keyboard: `/`, arrow keys, `t`. Jump-to-date field on the day view.
+
+Left out on purpose **(my call)**: token and cost numbers. The stored summaries do not carry usage, prices change, and `ccusage` covers it; say the word if you want them here.

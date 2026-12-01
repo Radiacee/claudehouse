@@ -5,7 +5,7 @@ import { tmpHome, fixture, PNG_B } from './helpers.js';
 import { paths } from '../plugin/app/lib/paths.js';
 import { ingestTranscript } from '../plugin/app/lib/scan.js';
 import { appendEvent, saveShot, addNote } from '../plugin/app/lib/store.js';
-import { buildDay, listDays, listProjects, sessionRows, sessionDetail } from '../plugin/app/lib/day.js';
+import { buildDay, buildRange, weekOf, listDays, listProjects, sessionRows, sessionDetail } from '../plugin/app/lib/day.js';
 
 const BEZ = '22222222-2222-4222-8222-222222222222';
 const MID = '44444444-4444-4444-8444-444444444444';
@@ -96,4 +96,45 @@ test('demo flag comes from config', () => {
   writeFileSync(paths().config, '{"demo":true}');
   assert.equal(buildDay('2026-12-01').demo, true);
   writeFileSync(paths().config, '{}');
+});
+
+test('weekOf gives the Monday-to-Sunday week', () => {
+  assert.deepEqual(weekOf('2026-12-01'), { from: '2026-11-30', to: '2026-12-06' });
+  assert.deepEqual(weekOf('2026-11-30'), { from: '2026-11-30', to: '2026-12-06' });
+  assert.deepEqual(weekOf('2026-12-06'), { from: '2026-11-30', to: '2026-12-06' });
+  assert.deepEqual(weekOf('2027-01-01'), { from: '2026-12-28', to: '2027-01-03' });
+  assert.throws(() => weekOf('nope'), RangeError);
+});
+
+test('buildRange sums days without double counting', () => {
+  const r = buildRange('2026-11-30', '2026-12-06');
+  const d1 = buildDay('2026-12-01');
+  const d2 = buildDay('2026-12-02');
+  assert.equal(r.days.length, 7);
+  assert.deepEqual(r.days.map((d) => d.date)[0], '2026-11-30');
+  assert.equal(r.days[6].date, '2026-12-06');
+  assert.equal(r.totals.activeDays, 2);
+  assert.equal(r.totals.prompts, d1.totals.prompts + d2.totals.prompts);
+  assert.equal(r.totals.tasksDone, d1.totals.tasksDone + d2.totals.tasksDone);
+  assert.equal(r.totals.activeMs, d1.totals.activeMs + d2.totals.activeMs);
+  // The session that crosses midnight is on both days but is one session.
+  assert.equal(r.totals.sessions, d1.totals.sessions + d2.totals.sessions - 1);
+  const acme = r.projects.find((p) => p.name === 'acme-shop');
+  assert.equal(acme.days, 2);
+  assert.equal(acme.sessions, 3);
+  assert.ok(r.done.some((t) => t.subject === 'Build nav' && t.date === '2026-12-01'));
+  assert.ok(r.open.some((t) => t.subject === 'Build footer'));
+  assert.equal(r.done.length, r.totals.tasksDone);
+  assert.equal(r.done.length + r.open.length, r.totals.tasksTotal);
+  const empty = buildRange('2020-01-06', '2020-01-12');
+  assert.equal(empty.totals.activeDays, 0);
+  assert.deepEqual(empty.projects, []);
+});
+
+test('buildRange refuses bad ranges', () => {
+  assert.throws(() => buildRange('2026-12-02', '2026-12-01'), RangeError);
+  assert.throws(() => buildRange('2026-01-01', '2026-12-01'), RangeError);
+  assert.throws(() => buildRange('abc', '2026-12-01'), RangeError);
+  assert.throws(() => buildRange('2026-13-45', '2026-12-01'), RangeError);
+  assert.equal(buildRange('2026-12-01', '2026-12-01').days.length, 1);
 });

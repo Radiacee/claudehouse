@@ -25,6 +25,17 @@ It opens `http://127.0.0.1:4777/` in your browser. You need Node.js 18 or newer 
 
 After one normal Claude Code session, run `node plugin/app/cli.js doctor` (or ask Claude to). "Last hook event" should show a recent time. If it says no hook events yet, the plugin is not enabled or `node` is not on the path Claude Code uses. The dashboard still shows your sessions either way, because those come from Claude Code's own session files; only desktop captures and long-term history depend on the hooks.
 
+## Using the dashboard
+
+- **Day** is the timeline of one day. The filter bar narrows it: type a word (it looks in prompts, replies, changed files, tasks and notes), pick Prompts, Tasks, Open tasks or Notes, switch on "With screenshots", or pick a project. Filters stay on while you step from day to day. **Copy summary** copies what is showing as Markdown, so filtering to one project gives you an update for that client.
+- **Week** shows Monday to Sunday: active time per day, totals per project, what got done and what is still open. Pick a bar to open that day. **Copy summary** copies the week as Markdown.
+- **Projects** lists every project; a card opens that project's sessions.
+- **Sessions** can be filtered by text, project and time, and sorted. A session's page shows the command to pick it up again in Claude Code (`claude --resume …`).
+- **Search** looks through everything, on every day. All the words you type must appear; a result opens its day at that entry.
+- A thin bar across the top shows that a view is loading, and a placeholder layout appears if it takes a moment.
+
+Keyboard: `/` opens search, the left and right arrow keys step through days (or weeks), `t` jumps back to today, `Esc` clears a filter box or closes a screenshot.
+
 ## What gets recorded, and from where
 
 | What | Where it comes from |
@@ -61,7 +72,7 @@ Inside Claude Code:
 
 | Command | What it does |
 | --- | --- |
-| `/worklog:today` | Prints today's work as a Markdown summary (ask for another day by name or date) |
+| `/worklog:today` | Prints today's work as a Markdown summary (ask for another day, "this week", or to find something) |
 | `/worklog:dashboard` | Starts the dashboard if needed and opens it |
 | `/worklog:note` | Adds a note, optionally with an image |
 
@@ -72,6 +83,8 @@ In a terminal (from this repository, or the plugin's folder):
 | `node plugin/app/cli.js up --open` | Start the dashboard in the background and open it |
 | `node plugin/app/cli.js serve [--port N]` | Run the dashboard in this terminal (`npm start` does the same with `--open`) |
 | `node plugin/app/cli.js today [--date 2026-12-01] [--json]` | Print a day as Markdown or JSON |
+| `node plugin/app/cli.js week [--date 2026-12-01] [--json]` | Print the Monday-to-Sunday week containing that day |
+| `node plugin/app/cli.js search <words>  [--project name] [--json]` | Find prompts, replies, files, tasks and notes in all history |
 | `node plugin/app/cli.js scan [--force]` | Re-read all Claude Code session files |
 | `node plugin/app/cli.js note "text" [--shot file] [--project name]` | Add a note |
 | `node plugin/app/cli.js export [--date D] [--out DIR]` | Save one day as a folder you can open anywhere |
@@ -87,7 +100,7 @@ The dashboard only listens on your own computer. To look at a day on your phone,
 node plugin/app/cli.js export --date 2026-12-01
 ```
 
-This writes `claudehouse-2026-12-01/` with an `index.html` and a `shots/` folder. Open the HTML file in any browser, or put the folder in iCloud Drive, Google Drive or Dropbox and open it on the phone. It works offline.
+This writes `claudehouse-2026-12-01/` with an `index.html` and a `shots/` folder. The exported page keeps the day's filter bar and Copy summary; Week, Search, Projects and Sessions need the running dashboard. Open the HTML file in any browser, or put the folder in iCloud Drive, Google Drive or Dropbox and open it on the phone. It works offline.
 
 ## Importing claude.ai chats (experimental)
 
@@ -109,6 +122,8 @@ Chats appear as sessions marked `claude.ai`, grouped under their Project name (o
 
 - No live sync of claude.ai chats; import an export instead.
 - No side panel inside Claude Code yet; the dashboard is a browser page.
+- No token or cost numbers. Other tools (for example `ccusage`) already do that well from the same session files.
+- Search is plain word matching over the saved summaries (prompts are kept up to 2,000 characters, replies only their final text), not a full-text index of every transcript line.
 - Claude Code deletes old session files (after 30 days by default). ClaudeHouse keeps its own summary of each session, so the history stays, but sessions deleted before you installed ClaudeHouse cannot be recovered.
 - Not yet tried on a real setup: the hooks firing inside a signed-in Claude Code session, desktop capture on a real screen (macOS, Windows or Linux), and Windows in general. All of it was built and tested on a Linux machine with no screen and no Claude sign-in. Run `doctor` after your first session to confirm.
 - The plugin version is pinned in `plugin/.claude-plugin/plugin.json`. After changing the code, raise `version` there or Claude Code keeps using the installed copy.

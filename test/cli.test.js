@@ -83,3 +83,29 @@ test('dayMarkdown', async () => {
   const long = dayMarkdown({ ...buildDay('2026-12-01') });
   for (const line of long.split('\n').filter((l) => /^- \d\d:\d\d /.test(l))) assert.ok(line.length <= 8 + 120 + 1);
 });
+
+test('week markdown', () => {
+  const r = cli('week', '--date', '2026-12-03');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.startsWith('# Week of Nov 30 to Dec 6, 2026'), r.stdout.slice(0, 80));
+  assert.ok(r.stdout.includes('- Tue 2026-12-01:'));
+  assert.ok(r.stdout.includes('- Sun 2026-12-06: no activity'));
+  assert.ok(r.stdout.includes('- [x] Build nav'));
+  assert.ok(r.stdout.includes('- [ ] Build footer'));
+  const empty = cli('week', '--date', '2020-01-01');
+  assert.equal(empty.stdout, 'No Claude activity recorded from 2019-12-30 to 2020-01-05.\n');
+  const j = JSON.parse(cli('week', '--date', '2026-12-03', '--json').stdout);
+  assert.equal(j.from, '2026-11-30');
+  assert.equal(j.days.length, 7);
+});
+
+test('search command', () => {
+  const r = cli('search', 'hero', 'section');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes('Build the hero section from the Figma file'));
+  assert.ok(r.stdout.includes('2026-12-01'));
+  assert.ok(cli('search', 'zzzznothing').stdout.includes('Nothing found'));
+  assert.equal(cli('search').status, 1);
+  const j = JSON.parse(cli('search', 'hero', '--json').stdout);
+  assert.ok(j.total >= 1);
+});

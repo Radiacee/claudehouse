@@ -5,7 +5,8 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { localDate } from './paths.js';
-import { buildDay, listDays, listProjects, sessionRows, sessionDetail } from './day.js';
+import { buildDay, buildRange, listDays, listProjects, sessionRows, sessionDetail } from './day.js';
+import { searchAll } from './search.js';
 import { scanAll } from './scan.js';
 import { addNote, shotPath } from './store.js';
 
@@ -123,6 +124,22 @@ export function createServer(opts = {}) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return json(res, 400, { error: 'bad date' });
       await freshScan();
       return json(res, 200, buildDay(date));
+    }
+    if (rawPath.startsWith('/api/range/')) {
+      const [from, to, extra] = rawPath.slice('/api/range/'.length).split('/');
+      if (extra !== undefined) return json(res, 400, { error: 'bad range' });
+      await freshScan();
+      try { return json(res, 200, buildRange(from, to)); } catch (err) {
+        if (err instanceof RangeError) return json(res, 400, { error: err.message });
+        throw err;
+      }
+    }
+    if (rawPath === '/api/search') {
+      let params;
+      try { params = new URL(String(req.url), 'http://local').searchParams; } catch { return json(res, 400, { error: 'bad query' }); }
+      const q = (params.get('q') || '').slice(0, 200);
+      await freshScan();
+      return json(res, 200, searchAll(q, { project: params.get('project') || null, limit: params.get('limit') }));
     }
     if (rawPath === '/api/projects') { await freshScan(); return json(res, 200, listProjects()); }
     if (rawPath === '/api/sessions') { await freshScan(); return json(res, 200, sessionRows()); }

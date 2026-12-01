@@ -19,6 +19,9 @@ Usage: node cli.js <command> [options]
   up [--open]                            Start the dashboard in the background if needed, print its URL
   scan [--force]                         Read Claude Code transcripts into the work log
   today [--date YYYY-MM-DD] [--json]     Print a day's work as Markdown (or JSON)
+  week [--date YYYY-MM-DD] [--json]      Print the Monday-to-Sunday week containing a day
+  search <words...> [--project NAME] [--json]
+                                         Find prompts, replies, files, tasks and notes in all history
   note <text...> [--shot FILE] [--project NAME]
                                          Add a manual entry, optionally with an image
   export [--date YYYY-MM-DD] [--out DIR] Write one day as a self-contained folder (index.html + shots)
@@ -157,6 +160,38 @@ async function cmdToday(flags) {
   return 0;
 }
 
+async function cmdWeek(flags) {
+  const date = dateFlag(flags.date);
+  const { scanAll } = await import('./lib/scan.js');
+  const { buildRange, weekOf } = await import('./lib/day.js');
+  const { rangeMarkdown } = await import('./lib/report.js');
+  await scanAll();
+  const { from, to } = weekOf(date);
+  const range = buildRange(from, to);
+  process.stdout.write(flags.json ? JSON.stringify(range, null, 2) + '\n' : rangeMarkdown(range));
+  return 0;
+}
+
+async function cmdSearch(pos, flags) {
+  const q = pos.join(' ').trim();
+  if (!q) throw new UsageError('search needs at least one word, e.g. node cli.js search hero mobile');
+  const { scanAll } = await import('./lib/scan.js');
+  const { searchAll } = await import('./lib/search.js');
+  await scanAll();
+  const r = searchAll(q, { project: typeof flags.project === 'string' ? flags.project : null, limit: 50 });
+  if (flags.json) { process.stdout.write(JSON.stringify(r, null, 2) + '\n'); return 0; }
+  if (!r.total) { console.log(`Nothing found for "${q}".`); return 0; }
+  console.log(`${r.total} result${r.total === 1 ? '' : 's'} for "${q}"${r.truncated ? ` (showing the newest ${r.results.length})` : ''}:\n`);
+  const label = { turn: 'prompt', task: 'task', note: 'note', session: 'session' };
+  for (const x of r.results) {
+    const time = new Date(x.ts);
+    const hm = `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+    console.log(`- ${x.date} ${hm} [${label[x.kind]}] ${x.projectName ? x.projectName + ': ' : ''}${x.title}`);
+    if (x.snippet) console.log(`    ${x.field}: ${x.snippet}`);
+  }
+  return 0;
+}
+
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
 
 async function cmdNote(pos, flags) {
@@ -265,6 +300,8 @@ async function main(argv) {
     case 'up': return cmdUp(flags);
     case 'scan': return cmdScan(flags);
     case 'today': return cmdToday(flags);
+    case 'week': return cmdWeek(flags);
+    case 'search': return cmdSearch(pos, flags);
     case 'note': return cmdNote(pos, flags);
     case 'export': return cmdExport(flags);
     case 'import': return cmdImport(pos);

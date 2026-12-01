@@ -35,3 +35,16 @@ test('styles.css has dark mode and a phone breakpoint', () => {
   assert.ok(/max-width:\s*(720|719)px/.test(css));
   assert.ok(!/@import|url\(\s*['"]?https?:/.test(css));
 });
+
+test('the page has a loading indicator and the new views', () => {
+  const html = web('index.html');
+  const js = web('app.js');
+  const css = web('styles.css');
+  assert.ok(html.includes('id="progress"'));
+  for (const nav of ['day', 'week', 'projects', 'sessions', 'search']) assert.ok(html.includes(`data-nav="${nav}"`), nav);
+  assert.ok(js.includes("setAttribute('aria-busy', 'true')"));
+  assert.ok(js.includes("classList.add('busy')"));
+  assert.ok(/\.busy \.progress/.test(css));
+  assert.ok(/\.skeleton/.test(css));
+  assert.ok(css.includes('prefers-reduced-motion'));
+});
