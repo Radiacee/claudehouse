@@ -1,0 +1,13 @@
+{
+  "name": "claudehouse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ClaudeHouse: a local work log and dashboard for Claude Code, with the worklog plugin.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node plugin/app/cli.js serve --open",
+    "demo": "node plugin/app/cli.js demo"
+  }
+}
