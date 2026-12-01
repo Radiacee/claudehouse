@@ -39,7 +39,7 @@ async function shot(name, hash, { width = 1280, height = 900, scheme = 'light', 
 await shot('day-desktop', '#/day/today');
 await shot('projects-desktop', '#/projects');
 await shot('sessions-desktop', '#/sessions');
-await shot('session-desktop', '#/session/demo-bez-nav');
+await shot('session-desktop', '#/session/demo-harbor-nav');
 await shot('day-phone', '#/day/today', { width: 390, height: 844 });
 await shot('day-phone-360', '#/day/today', { width: 360, height: 740 });
 await shot('day-desktop-dark', '#/day/today', { scheme: 'dark' });

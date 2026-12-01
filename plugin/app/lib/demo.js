@@ -45,7 +45,7 @@ const MOCKS = {
 
   nav: () => svg('#111111',
     browserChrome('#2c2c2c', '#1b1b1b') +
-    rect(0, 44, W, 96, '#111111') + text(64, 104, 'bez/agency', 30, '#ffd23f', 800) +
+    rect(0, 44, W, 96, '#111111') + text(64, 104, 'harbor/studio', 30, '#ffd23f', 800) +
     ['Work', 'Services', 'Studio', 'Journal'].map((s, i) => text(640 + i * 120, 100, s, 18, '#f2f2f2', 500)).join('') +
     rect(1110, 72, 120, 44, '#ffd23f', 22) + text(1170, 100, "Let's talk", 16, '#111', 700, 'middle') +
     rect(0, 140, W, 1, '#2c2c2c') +
@@ -54,7 +54,7 @@ const MOCKS = {
     [0, 1, 2].map((i) => rect(96 + i * 380, 630, 340, 90, '#262626', 12)).join('')),
 
   navMobile: () => svg('#2a2a2a',
-    rect(440, 20, 400, 760, '#111111', 36) + rect(460, 60, 360, 56, '#111111') + text(476, 98, 'bez/agency', 22, '#ffd23f', 800) +
+    rect(440, 20, 400, 760, '#111111', 36) + rect(460, 60, 360, 56, '#111111') + text(476, 98, 'harbor/studio', 22, '#ffd23f', 800) +
     [0, 1, 2].map((i) => rect(774, 80 + i * 10, 30, 3, '#f2f2f2', 1.5)).join('') +
     rect(440, 130, 400, 650, '#ffd23f', 0) +
     ['Work', 'Services', 'Studio', 'Journal'].map((s, i) => text(476, 220 + i * 72, s, 40, '#111', 800)).join('') +
@@ -63,10 +63,10 @@ const MOCKS = {
 
   footer: () => svg('#f4f2ec',
     browserChrome('#dedad0', '#ebe8df') +
-    rect(64, 90, 1152, 220, '#ffd23f', 20) + text(110, 180, 'Get the bez letter', 44, '#111', 800) +
+    rect(64, 90, 1152, 220, '#ffd23f', 20) + text(110, 180, 'Get the harbor letter', 44, '#111', 800) +
     lines(110, 210, [420], 14, 0, '#8f7a22') + rect(700, 160, 340, 60, '#ffffff', 30) + rect(1050, 160, 120, 60, '#111111', 30) +
     text(1110, 197, 'Join', 18, '#ffd23f', 700, 'middle') +
-    rect(0, 360, W, 440, '#111111') + text(64, 430, 'bez/agency', 28, '#ffd23f', 800) +
+    rect(0, 360, W, 440, '#111111') + text(64, 430, 'harbor/studio', 28, '#ffd23f', 800) +
     [0, 1, 2, 3].map((c) => text(520 + c * 180, 430, ['Work', 'Studio', 'Social', 'Legal'][c], 16, '#9a9a9a', 700) +
       lines(520 + c * 180, 460, [110, 90, 120, 80], 10, 30, '#3d3d3d')).join('') +
     rect(64, 700, 1152, 1, '#2c2c2c') + lines(64, 730, [260], 10, 0, '#3d3d3d')),
@@ -98,7 +98,7 @@ const MOCKS = {
 
   desktop: () => svg('#2b2f3a',
     rect(0, 0, W, 28, '#1c1f27') + rect(40, 60, 760, 680, '#fbfbfd', 10) + rect(40, 60, 760, 36, '#e9eaf0', 10) +
-    rect(70, 120, 300, 40, '#111111', 6) + text(90, 148, 'bez/agency', 18, '#ffd23f', 800) +
+    rect(70, 120, 300, 40, '#111111', 6) + text(90, 148, 'harbor/studio', 18, '#ffd23f', 800) +
     rect(70, 180, 700, 520, '#f4f2ec', 6) + rect(90, 200, 660, 120, '#ffd23f', 10) + rect(90, 340, 660, 340, '#111111', 6) +
     rect(830, 60, 410, 680, '#1e2230', 10) + lines(860, 100, [300, 340, 260, 320, 200, 280, 330, 240], 10, 28, '#3a4056') +
     rect(860, 360, 350, 140, '#283048', 8) + lines(880, 385, [260, 300, 220], 10, 26, '#5b6a9a')),
@@ -124,7 +124,7 @@ const PLAN = [
     ],
   },
   {
-    id: 'demo-bez-nav', project: 'bez-agency', path: '/Users/dev/clients/bez-agency', branch: null,
+    id: 'demo-harbor-nav', project: 'harbor-studio', path: '/Users/dev/clients/harbor-studio', branch: null,
     title: 'Webflow build from Figma: nav and footer',
     turns: [
       { at: 170, len: 20, prompt: 'Pull the nav frame from Figma and build it in Webflow with Client-First classes', reply: 'Built the navbar with nav_component, nav_container, nav_menu and nav_button classes. The CTA uses the existing button is-primary combo class.', tools: { mcp__figma__get_design_context: 1, mcp__figma__get_screenshot: 1, mcp__webflow__data_element_builder: 4 }, files: [], shots: [['nav', 'mcp__figma__get_screenshot']] },
