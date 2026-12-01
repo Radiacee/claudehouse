@@ -1,7 +1,7 @@
 {
   "name": "worklog",
   "displayName": "ClaudeHouse Worklog",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Automatically records the tasks you do with Claude Code, with screenshots, and shows them on a local daily dashboard.",
   "author": {
     "name": "Radiacee"

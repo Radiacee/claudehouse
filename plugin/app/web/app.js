@@ -9,6 +9,7 @@
   const SKELETON_AFTER_MS = 150;
   const SEARCH_DELAY_MS = 250;
   const THEME_KEY = 'claudehouse-theme';
+  const ORDER_KEY = 'claudehouse-order';
   const app = document.getElementById('app');
   const root = document.documentElement;
 
@@ -21,6 +22,7 @@
     expanded: new Set(),
     filter: newDayFilter(), // day view
     sfilter: newSessionFilter(), // sessions view
+    order: storedOrder(), // 'newest' | 'oldest', for timelines and their screenshots
     noteDraft: '',
     lightbox: null,
     data: null,
@@ -205,6 +207,42 @@
   }
 
   const isTextField = (n) => !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable);
+
+  // ---------- timeline order ----------
+
+  function storedOrder() {
+    try { return localStorage.getItem(ORDER_KEY) === 'oldest' ? 'oldest' : 'newest'; } catch { return 'newest'; }
+  }
+
+  function setOrder(order) {
+    state.order = order;
+    try { localStorage.setItem(ORDER_KEY, order); } catch { /* private mode */ }
+  }
+
+  /** When an entry last changed: a prompt's last reply, otherwise its own time. */
+  const lastTs = (e) => (e.kind === 'turn' && e.endTs ? e.endTs : e.ts);
+  const timeOf = (iso) => Date.parse(iso) || 0;
+
+  /** Entries in the chosen order: newest by when they last changed, oldest by when they started. */
+  function ordered(entries) {
+    const list = entries.slice();
+    if (state.order === 'newest') list.sort((a, b) => timeOf(lastTs(b)) - timeOf(lastTs(a)) || timeOf(b.ts) - timeOf(a.ts));
+    else list.sort((a, b) => timeOf(a.ts) - timeOf(b.ts));
+    return list;
+  }
+
+  const orderedShots = (shots) => (state.order === 'newest' ? shots.slice().reverse() : shots);
+
+  function orderToggle(onChange) {
+    const seg = el('div', { class: 'seg order', role: 'group', 'aria-label': 'Order' });
+    for (const [value, label] of [['newest', 'Newest first'], ['oldest', 'Oldest first']]) {
+      seg.appendChild(el('button', {
+        type: 'button', class: state.order === value ? 'on' : '', 'aria-pressed': state.order === value ? 'true' : 'false', dataset: { value },
+        onclick: () => { if (state.order === value) return; setOrder(value); setPressed(seg, value); onChange(); },
+      }, label));
+    }
+    return seg;
+  }
 
   // ---------- theme ----------
 
@@ -533,11 +571,15 @@
     const ol = el('ol', { class: 'timeline' });
     for (const e of entries) {
       const card = e.kind === 'turn' ? turnCard(e, all, ctx) : e.kind === 'task' ? taskCard(e, all, ctx) : noteCard(e, all, ctx);
-      const end = e.kind === 'turn' && e.endTs && hhmm(e.endTs) !== hhmm(e.ts) ? hhmm(e.endTs) : null;
+      const spans = e.kind === 'turn' && e.endTs && hhmm(e.endTs) !== hhmm(e.ts);
+      // Newest first leads with when the entry last changed; oldest first with when it started.
+      const latest = state.order === 'newest';
+      const main = spans && latest ? e.endTs : e.ts;
+      const other = !spans ? null : latest ? `from ${hhmm(e.ts)}` : `to ${hhmm(e.endTs)}`;
       ol.appendChild(el('li', { class: `row kind-${e.kind}`, dataset: e.key ? { key: e.key } : null },
         el('div', { class: 'rail' },
-          el('time', { datetime: e.ts, text: hhmm(e.ts) }),
-          end ? el('span', { class: 'until', text: `to ${end}` }) : null),
+          el('time', { datetime: main, text: hhmm(main) }),
+          other ? el('span', { class: 'until', text: other }) : null),
         card));
     }
     return ol;
@@ -646,7 +688,7 @@
   function dayResults(day) {
     const f = state.filter;
     const terms = termsOf(f.q);
-    const entries = visibleEntries(day);
+    const entries = ordered(visibleEntries(day));
     let shots;
     if (f.kind !== 'all' || f.shotsOnly || terms.length) {
       const seen = new Set();
@@ -657,7 +699,7 @@
         }
       }
     } else {
-      shots = f.project ? day.shots.filter((s) => s.projectName === f.project) : day.shots;
+      shots = orderedShots(f.project ? day.shots.filter((s) => s.projectName === f.project) : day.shots);
     }
     const sessions = new Map((day.sessions || []).map((s) => [s.id, s]));
     const clear = () => el('button', { type: 'button', class: 'link', text: 'Clear filters', onclick: clearDayFilters });
@@ -719,6 +761,7 @@
       searchField('day-filter', 'Filter this day', 'Filter this day: a word, a file, a task…', f.q, (v) => { state.filter.q = v; updateDayResults(); }),
       seg,
       shotsBtn,
+      orderToggle(updateDayResults),
       copyButton('Copy summary', () => dayText(state.data, visibleEntries(state.data)), 'btn copy'));
   }
 
@@ -1166,8 +1209,12 @@
         el('p', { class: 'resume-text' }, 'Pick this session up again', s.projectPath ? [' from ', el('code', { text: s.projectPath })] : null, ':'),
         el('div', { class: 'resume-cmd' }, el('code', { text: resume }), copyButton('Copy', () => resume, 'btn small'))) : null,
       tasks.length ? el('section', { class: 'tasks-block', 'aria-label': 'Tasks' }, el('h2', { text: 'Tasks' }), el('div', { class: 'task-stack' }, tasks.map((t) => taskCard(t, all, null)))) : null,
-      el('section', { class: 'log', 'aria-label': 'Turns' }, el('h2', { text: 'Turns' }),
-        turns.length ? timelineList(turns, all, null) : el('p', { class: 'muted', text: 'No prompts in this session.' })),
+      el('section', { class: 'log', 'aria-label': 'Turns' },
+        el('div', { class: 'log-head' }, el('h2', { text: 'Turns' }), turns.length > 1 ? orderToggle(() => {
+          const list = document.querySelector('.session .log .timeline');
+          if (list) list.replaceWith(timelineList(ordered(turns), all, null));
+        }) : null),
+        turns.length ? timelineList(ordered(turns), all, null) : el('p', { class: 'muted', text: 'No prompts in this session.' })),
       gallery(all, 'Screenshots'));
   }
 
