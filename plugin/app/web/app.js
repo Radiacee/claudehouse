@@ -251,10 +251,10 @@
     for (const s of shots) {
       const i = all.findIndex((x) => x.id === s.id);
       list.appendChild(el('button', {
-        type: 'button', class: 'shot', title: s.label || 'Screenshot',
+        type: 'button', class: 'shot', title: friendly(s.label) || 'Screenshot',
         onclick: () => openLightbox(all, i < 0 ? 0 : i, i < 0 ? [s] : null),
       },
-      el('img', { src: shotUrl(s.file), alt: s.label || 'Screenshot', loading: 'lazy', decoding: 'async' }),
+      el('img', { src: shotUrl(s.file), alt: friendly(s.label) || 'Screenshot', loading: 'lazy', decoding: 'async' }),
       sourceTag(s)));
     }
     return list;
@@ -266,10 +266,15 @@
     return t ? el('span', { class: 'shot-tag', text: t }) : null;
   }
 
+  /** "mcp__figma__get_screenshot" -> "get_screenshot (figma)"; plain names stay as they are. */
+  function friendly(n) {
+    return String(n || '').replace(/^mcp__(.+?)__(.+)$/, '$2 ($1)').replace(/\(claude-in-chrome\)$/, '(Chrome)');
+  }
+
   function toolChips(tools) {
     const entries = Object.entries(tools || {}).sort((a, b) => b[1] - a[1]);
     if (!entries.length) return null;
-    const short = (n) => n.replace(/^mcp__(.+?)__(.+)$/, '$2 ($1)').replace(/\(claude-in-chrome\)$/, '(Chrome)');
+    const short = friendly;
     return el('ul', { class: 'chips', 'aria-label': 'Tools used' },
       entries.map(([n, c]) => el('li', { class: 'chip', title: n }, short(n), c > 1 ? el('span', { class: 'count', text: `×${c}` }) : null)));
   }
@@ -371,8 +376,8 @@
         el('h2', { text: title }),
         el('p', { class: 'muted', text: plural(shots.length, 'screenshot') })),
       el('div', { class: 'sheet' }, shots.map((s, i) => el('figure', {},
-        el('button', { type: 'button', class: 'shot', onclick: () => openLightbox(shots, i), title: s.label || 'Screenshot' },
-          el('img', { src: shotUrl(s.file), alt: s.label || 'Screenshot', loading: 'lazy', decoding: 'async' }),
+        el('button', { type: 'button', class: 'shot', onclick: () => openLightbox(shots, i), title: friendly(s.label) || 'Screenshot' },
+          el('img', { src: shotUrl(s.file), alt: friendly(s.label) || 'Screenshot', loading: 'lazy', decoding: 'async' }),
           sourceTag(s)),
         el('figcaption', {},
           el('time', { datetime: s.ts, text: hhmm(s.ts) }),
@@ -402,11 +407,11 @@
       link(next && (STATIC || next <= todayStr()) ? next : null, '›', 'Next day'));
   }
 
-  function totalsLine(t, projects) {
+  function totalsLine(t, projects, single) {
     const b = (v) => el('strong', { text: v });
     if (!t.sessions && !t.shots) return null;
     return el('p', { class: 'totals' },
-      b(dur(t.activeMs)), ' of active work across ', b(plural(projects, 'project')), ' and ', b(plural(t.sessions, 'session')), '. ',
+      b(dur(t.activeMs)), single ? ' of active work. ' : [' of active work across ', b(plural(projects, 'project')), ' and ', b(plural(t.sessions, 'session')), '. '],
       b(plural(t.prompts, 'prompt')), ', ', b(`${t.tasksDone}/${t.tasksTotal}`), ' tasks done, ',
       b(plural(t.filesTouched, 'file')), ' changed, ', b(plural(t.shots, 'screenshot')), '.');
   }
@@ -565,7 +570,7 @@
         s.gitBranch && s.gitBranch !== 'HEAD' ? el('span', { text: `branch ${s.gitBranch}` }) : null,
         s.models && s.models.length ? el('span', { text: s.models[s.models.length - 1] }) : null,
         s.source === 'claude-ai' ? el('span', { class: 'badge small', text: 'claude.ai' }) : null),
-      totalsLine({ sessions: 1, prompts: turns.length, tasksDone: done, tasksTotal: tasks.length, filesTouched: (s.stats && s.stats.filesTouched) || 0, shots: all.length, activeMs: turns.reduce((a, t) => a + Math.min(30 * 60000, Math.max(0, Date.parse(t.endTs) - Date.parse(t.ts) || 0)), 0) }, 1),
+      totalsLine({ sessions: 1, prompts: turns.length, tasksDone: done, tasksTotal: tasks.length, filesTouched: (s.stats && s.stats.filesTouched) || 0, shots: all.length, activeMs: turns.reduce((a, t) => a + Math.min(30 * 60000, Math.max(0, Date.parse(t.endTs) - Date.parse(t.ts) || 0)), 0) }, 1, true),
       tasks.length ? el('section', { class: 'tasks-block', 'aria-label': 'Tasks' }, el('h2', { text: 'Tasks' }), el('div', { class: 'task-stack' }, tasks.map((t) => taskCard(t, all)))) : null,
       el('section', { class: 'log', 'aria-label': 'Turns' }, el('h2', { text: 'Turns' }),
         turns.length ? timelineList(turns, all, null) : el('p', { class: 'muted', text: 'No prompts in this session.' })),
@@ -610,7 +615,7 @@
       append(cap, [
         el('time', { datetime: s.ts, text: hhmm(s.ts) }),
         s.projectName ? el('strong', { text: s.projectName }) : null,
-        s.label ? el('span', { text: s.label }) : null]);
+        s.label ? el('span', { text: friendly(s.label) }) : null]);
       count.textContent = shots.length > 1 ? `${i + 1} of ${shots.length}` : '';
       prev.disabled = shots.length < 2;
       next.disabled = shots.length < 2;

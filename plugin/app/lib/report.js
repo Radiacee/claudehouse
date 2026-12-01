@@ -36,7 +36,7 @@ export function dayMarkdown(day) {
     const tasks = day.timeline.filter((e) => e.kind === 'task' && e.projectName === name);
     if (!turns.length && !tasks.length) continue;
     out.push(`## ${name}`, '');
-    for (const e of turns) out.push(`- ${hhmm(e.ts)} ${oneLine(e.prompt, 120)}`);
+    for (const e of turns) out.push(`- ${hhmm(e.ts)} ${oneLine(e.prompt, 120)}${e.error ? ' (API error)' : ''}`);
     if (tasks.length) {
       if (turns.length) out.push('');
       out.push('### Tasks', '');

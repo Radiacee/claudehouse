@@ -699,7 +699,7 @@ a.srow:hover { background: var(--sheet); }
   grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
   align-items: center;
   padding: 3.5rem 0.5rem 1rem;
-  background: rgba(10, 12, 18, 0.9);
+  background: rgba(10, 12, 18, 0.96);
 }
 
 .lb-frame { margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; max-height: 100%; }
@@ -774,9 +774,10 @@ a.srow:hover { background: var(--sheet); }
 
   .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .srow { grid-template-columns: repeat(4, minmax(0, auto)); gap: 0.2rem 1rem; padding: 0.85rem 0.25rem; justify-content: start; }
+  .srow { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; padding: 0.85rem 0.25rem; }
   .srow.head { display: none; }
-  .stitle, .sproj { grid-column: 1 / -1; }
+  .stitle, .sproj { flex: 1 0 100%; }
+  .snum { white-space: nowrap; }
   .snum { font-size: 0.85rem; }
   .snum::before { content: attr(data-label) " "; color: var(--muted); }
 
