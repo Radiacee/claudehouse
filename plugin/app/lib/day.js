@@ -267,5 +267,87 @@ export function sessionDetail(id) {
   return { session, hookShots };
 }
 
-// exported for export.js / demo use
-export { buildDayFrom };
+const DAY_MS = 86400000;
+const MAX_RANGE_DAYS = 62;
+const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const utcDay = (d) => Date.parse(`${d}T00:00:00Z`);
+const fromUtcDay = (t) => new Date(t).toISOString().slice(0, 10);
+
+/** The Monday-to-Sunday week that contains a local date. */
+export function weekOf(date) {
+  if (!isDate(date)) throw new RangeError(`bad date: ${date}`);
+  const t = utcDay(date);
+  const dow = (new Date(t).getUTCDay() + 6) % 7; // Monday = 0
+  return { from: fromUtcDay(t - dow * DAY_MS), to: fromUtcDay(t + (6 - dow) * DAY_MS) };
+}
+
+/** Totals for a run of days (at most 62): one row per day, per-project sums, and the tasks finished or still open. */
+export function buildRange(from, to) {
+  if (!isDate(from) || !isDate(to)) throw new RangeError('dates must look like 2026-12-01');
+  const span = Math.round((utcDay(to) - utcDay(from)) / DAY_MS) + 1;
+  if (span < 1) throw new RangeError('the range ends before it starts');
+  if (span > MAX_RANGE_DAYS) throw new RangeError(`a range can cover at most ${MAX_RANGE_DAYS} days`);
+  const all = listSessions();
+  const config = loadConfig();
+  const days = [];
+  const projects = new Map();
+  const sessionIds = new Set();
+  const files = new Set();
+  const done = [];
+  const open = [];
+  const notes = [];
+  const totals = { sessions: 0, prompts: 0, tasksDone: 0, tasksTotal: 0, filesTouched: 0, shots: 0, activeMs: 0, activeDays: 0 };
+
+  for (let i = 0; i < span; i++) {
+    const date = fromUtcDay(utcDay(from) + i * DAY_MS);
+    const d = buildDayFrom(date, all, config);
+    days.push({
+      date, sessions: d.totals.sessions, prompts: d.totals.prompts, tasksDone: d.totals.tasksDone, tasksTotal: d.totals.tasksTotal,
+      shots: d.totals.shots, activeMs: d.totals.activeMs,
+      projects: d.projects.map((p) => ({ name: p.name, prompts: p.prompts, activeMs: p.activeMs })),
+    });
+    if (d.timeline.length || d.shots.length) totals.activeDays++;
+    totals.prompts += d.totals.prompts;
+    totals.tasksDone += d.totals.tasksDone;
+    totals.tasksTotal += d.totals.tasksTotal;
+    totals.shots += d.totals.shots;
+    totals.activeMs += d.totals.activeMs;
+    for (const s of d.sessions) sessionIds.add(s.id);
+    const sessionProject = new Map(d.sessions.map((s) => [s.id, s.projectPath || s.projectName || 'unknown']));
+    for (const p of d.projects) {
+      const k = p.path || p.name;
+      if (!projects.has(k)) projects.set(k, { name: p.name, path: p.path, _sessions: new Set(), prompts: 0, tasksDone: 0, shots: 0, activeMs: 0, days: 0 });
+      const agg = projects.get(k);
+      agg.prompts += p.prompts;
+      agg.tasksDone += p.tasksDone;
+      agg.shots += p.shots;
+      agg.activeMs += p.activeMs;
+      agg.days++;
+    }
+    for (const s of d.sessions) {
+      const agg = projects.get(sessionProject.get(s.id));
+      if (agg) agg._sessions.add(s.id);
+    }
+    for (const e of d.timeline) {
+      if (e.kind === 'turn') for (const f of e.files || []) files.add(`${e.sessionId}\n${f}`);
+      else if (e.kind === 'task') (e.status === 'completed' ? done : open).push({ ts: e.ts, date, subject: e.subject, status: e.status, projectName: e.projectName, sessionId: e.sessionId, key: e.key });
+      else if (e.kind === 'note') notes.push({ ts: e.ts, date, text: e.text, projectName: e.projectName });
+    }
+  }
+  totals.sessions = sessionIds.size;
+  totals.filesTouched = files.size;
+  return {
+    from, to,
+    generatedAt: new Date().toISOString(),
+    demo: !!config.demo,
+    totals,
+    days,
+    projects: [...projects.values()]
+      .map(({ _sessions, ...p }) => ({ ...p, sessions: _sessions.size }))
+      .sort((a, b) => b.activeMs - a.activeMs || b.prompts - a.prompts || a.name.localeCompare(b.name)),
+    done, open, notes,
+  };
+}
+
+// exported for export.js / demo / search use
+export { buildDayFrom, allNotes };
