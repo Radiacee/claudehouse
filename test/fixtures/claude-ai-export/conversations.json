@@ -1,0 +1,27 @@
+[
+  {
+    "uuid": "conv-0001",
+    "name": "Black Friday email copy",
+    "created_at": "2026-11-28T02:00:00.000000Z",
+    "updated_at": "2026-11-28T02:20:00.000000Z",
+    "project_uuid": "proj-0001",
+    "chat_messages": [
+      { "uuid": "m1", "sender": "human", "text": "Write three subject lines for the Black Friday email", "created_at": "2026-11-28T02:00:00.000000Z" },
+      { "uuid": "m2", "sender": "assistant", "content": [{ "type": "text", "text": "1. Doors open early\n2. Our biggest drop\n3. 40% off, today only" }], "created_at": "2026-11-28T02:00:20.000000Z" },
+      { "uuid": "m3", "sender": "human", "content": [{ "type": "text", "text": "Make the second one" }, { "type": "text", "text": "more playful" }], "created_at": "2026-11-28T02:10:00.000000Z" },
+      { "uuid": "m4", "sender": "assistant", "text": "Our biggest drop (yes, really)", "created_at": "2026-11-28T02:10:30.000000Z" }
+    ]
+  },
+  {
+    "uuid": "conv-0002",
+    "name": "",
+    "created_at": "2026-11-29T05:00:00.000000Z",
+    "updated_at": "2026-11-29T05:01:00.000000Z",
+    "chat_messages": [
+      { "uuid": "m5", "sender": "human", "text": "What is a good line height for body text in email?", "created_at": "2026-11-29T05:00:00.000000Z" },
+      { "uuid": "m6", "sender": "assistant", "text": "Around 1.5 for 16px body text.", "created_at": "2026-11-29T05:00:10.000000Z" }
+    ]
+  },
+  42,
+  { "uuid": "conv-0003", "name": "Empty", "created_at": "2026-11-29T06:00:00.000000Z", "chat_messages": [] }
+]
