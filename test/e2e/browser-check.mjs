@@ -80,6 +80,10 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`file://${indexPath}`);
   await page.waitForSelector('.timeline .row');
+  await page.evaluate(async () => {
+    for (const i of document.querySelectorAll('#app img')) i.loading = 'eager';
+    await Promise.all([...document.querySelectorAll('#app img')].map((i) => i.decode().catch(() => {})));
+  });
   const r = await page.evaluate(() => ({
     scripts: document.querySelectorAll('#app script').length,
     rows: document.querySelectorAll('.timeline .row').length,
