@@ -1,3 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>ClaudeHouse</title><link rel="stylesheet" href="styles.css"></head>
-<body><div id="app"></div><script src="app.js" defer></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ClaudeHouse</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#/day/today">ClaudeHouse</a>
+    <nav class="nav" aria-label="Views">
+      <a href="#/day/today" data-nav="day">Day</a>
+      <a href="#/projects" data-nav="projects">Projects</a>
+      <a href="#/sessions" data-nav="sessions">Sessions</a>
+    </nav>
+    <button type="button" class="theme" id="theme" aria-label="Switch light or dark">Dark</button>
+  </header>
+  <main><div id="app" aria-live="polite"></div></main>
+  <script src="app.js" defer></script>
+</body>
+</html>
