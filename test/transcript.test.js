@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { tmpHome, fixture, PNG_A, PNG_B } from './helpers.js';
-import { parseTranscript, cleanPrompt } from '../plugin/app/lib/transcript.js';
+import { parseTranscript, cleanPrompt, PARSER_VERSION } from '../plugin/app/lib/transcript.js';
 
 tmpHome();
 
@@ -128,4 +128,23 @@ test('id falls back to file basename', async () => {
   const s = await parseTranscript(f);
   assert.equal(s.id, 'abc-123');
   assert.equal(s.title, 'hello');
+});
+
+test('summaries Claude Code writes are not counted as prompts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ch-cont-'));
+  const file = join(dir, '44444444-4444-4444-8444-444444444444.jsonl');
+  const base = { isSidechain: false, cwd: '/Users/dev/sites/acme-shop', sessionId: '44444444-4444-4444-8444-444444444444' };
+  const user = (ts, content, extra = {}) => JSON.stringify({ ...base, type: 'user', timestamp: ts, message: { role: 'user', content }, ...extra });
+  const reply = (ts, text) => JSON.stringify({ ...base, type: 'assistant', timestamp: ts, message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text }] } });
+  writeFileSync(file, [
+    user('2026-12-01T00:03:00.000Z', '<artifact-content-authored-by-others/>\nThis session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion.'),
+    user('2026-12-01T00:03:01.000Z', 'Summary of earlier work', { isCompactSummary: true }),
+    user('2026-12-01T00:04:00.000Z', '<artifact-content-authored-by-others/>\nmake the time show the latest'),
+    reply('2026-12-01T00:40:00.000Z', 'Done.'),
+  ].join('\n') + '\n');
+  const s = await parseTranscript(file);
+  assert.equal(s.turns.length, 1);
+  assert.equal(s.turns[0].prompt, 'make the time show the latest');
+  assert.equal(s.turns[0].endedAt, '2026-12-01T00:40:00.000Z');
+  assert.equal(s.parser, PARSER_VERSION);
 });

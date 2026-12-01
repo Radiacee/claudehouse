@@ -60,6 +60,24 @@ async function dayCheck(width, height, name) {
   await page.waitForSelector('.project-chip.on');
   const filtered = await page.evaluate(() => document.querySelectorAll('.timeline .row').length);
   check(filtered < r.rows, `${name}: project filter narrows timeline (${filtered} < ${r.rows})`);
+  // newest first is the default, ordered by when each entry last changed
+  await page.goto(`${url}#/day/2026-12-01`);
+  await page.waitForSelector('.timeline .row');
+  const times = () => page.evaluate(() => [...document.querySelectorAll('.timeline .row .rail time')].map((t) => Date.parse(t.getAttribute('datetime'))));
+  const desc = await times();
+  check(desc.every((t, i) => i === 0 || desc[i - 1] >= t), `${name}: newest first by default, by latest time`);
+  check(await page.isVisible('.seg.order button.on[data-value="newest"]'), `${name}: Newest first is selected`);
+  const spans = await page.evaluate(() => [...document.querySelectorAll('.timeline .until')].map((x) => x.textContent));
+  check(spans.length > 0 && spans.every((x) => x.startsWith('from ')), `${name}: long prompts show the latest time with "from" the start`);
+  await page.click('.seg.order button[data-value="oldest"]');
+  const asc = await times();
+  check(asc.every((t, i) => i === 0 || asc[i - 1] <= t), `${name}: Oldest first puts the day in start order`);
+  await page.reload();
+  await page.waitForSelector('.timeline .row');
+  check(await page.isVisible('.seg.order button.on[data-value="oldest"]'), `${name}: the order choice is remembered`);
+  const rw = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  check(rw[0] <= rw[1], `${name}: no horizontal scroll with the order switch (${rw[0]} <= ${rw[1]})`);
+  await page.screenshot({ path: `/tmp/order-${name}.png` });
   await ctx.close();
 }
 

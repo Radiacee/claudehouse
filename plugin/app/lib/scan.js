@@ -3,7 +3,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { claudeDir } from './paths.js';
 import { loadConfig } from './config.js';
-import { parseTranscript } from './transcript.js';
+import { parseTranscript, PARSER_VERSION } from './transcript.js';
 import { saveShot, writeSession, readSession, readState, writeState } from './store.js';
 
 const INDEX = 'scan-index';
@@ -12,19 +12,22 @@ function same(t, st) {
   return t && t.size === st.size && t.mtimeMs === st.mtimeMs;
 }
 
+// A summary is current when its transcript has not changed and the same parser made it.
+const current = (summary, st) => summary.parser === PARSER_VERSION && same(summary.transcript, st);
+
 async function ingestOne(filePath, opts, index) {
   const st = statSync(filePath);
   const known = index[filePath];
   if (!opts.force && known) {
-    if (known.empty && same(known, st)) return { status: 'skipped', summary: null };
+    if (known.empty && known.parser === PARSER_VERSION && same(known, st)) return { status: 'skipped', summary: null };
     const stored = known.id ? readSession(known.id) : null;
-    if (stored && stored.transcript && stored.transcript.path === filePath && same(stored.transcript, st)) {
+    if (stored && stored.transcript && stored.transcript.path === filePath && current(stored, st)) {
       return { status: 'skipped', summary: stored };
     }
   }
   if (!opts.force && !known) {
     const stored = readSession(basename(filePath).replace(/\.jsonl$/i, ''));
-    if (stored && stored.transcript && stored.transcript.path === filePath && same(stored.transcript, st)) {
+    if (stored && stored.transcript && stored.transcript.path === filePath && current(stored, st)) {
       index[filePath] = { id: stored.id, size: st.size, mtimeMs: st.mtimeMs };
       return { status: 'skipped', summary: stored };
     }
@@ -35,7 +38,7 @@ async function ingestOne(filePath, opts, index) {
     saveShot: config.screenshots && config.screenshots.fromTranscripts === false ? undefined : saveShot,
   });
   if (!summary) {
-    index[filePath] = { empty: true, size: st.size, mtimeMs: st.mtimeMs };
+    index[filePath] = { empty: true, parser: PARSER_VERSION, size: st.size, mtimeMs: st.mtimeMs };
     return { status: 'skipped', summary: null };
   }
   summary.transcript = { path: filePath, size: st.size, mtimeMs: st.mtimeMs };

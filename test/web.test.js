@@ -48,3 +48,11 @@ test('the page has a loading indicator and the new views', () => {
   assert.ok(/\.skeleton/.test(css));
   assert.ok(css.includes('prefers-reduced-motion'));
 });
+
+test('timelines can be shown newest or oldest first, and the choice is remembered', () => {
+  const js = web('app.js');
+  assert.ok(js.includes("'claudehouse-order'"));
+  assert.ok(js.includes('Newest first') && js.includes('Oldest first'));
+  assert.ok(/function storedOrder\(\)[\s\S]*?try[\s\S]*?catch/.test(js));
+  assert.ok(js.includes('from ${hhmm(e.ts)}'));
+});

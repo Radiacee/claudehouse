@@ -4,7 +4,8 @@ import { mkdirSync, copyFileSync, appendFileSync, rmSync, readdirSync, writeFile
 import { join } from 'node:path';
 import { tmpHome, fixture } from './helpers.js';
 import { paths } from '../plugin/app/lib/paths.js';
-import { listSessions, readSession } from '../plugin/app/lib/store.js';
+import { listSessions, readSession, writeSession } from '../plugin/app/lib/store.js';
+import { PARSER_VERSION } from '../plugin/app/lib/transcript.js';
 import { scanAll, ingestTranscript } from '../plugin/app/lib/scan.js';
 
 function countFiles(dir) {
@@ -84,4 +85,20 @@ test('a demo store never scans the real sessions', async () => {
   writeFileSync(join(home, 'config.json'), JSON.stringify({ demo: true }));
   assert.deepEqual(await scanAll(), { total: 0, parsed: 0, skipped: 0, failed: 0 });
   assert.equal(listSessions().length, 0);
+});
+
+test('summaries from an older parser are rebuilt', async () => {
+  const { claude } = tmpHome();
+  const dir = join(claude, 'projects', 'p');
+  mkdirSync(dir, { recursive: true });
+  const id = '11111111-1111-4111-8111-111111111111';
+  copyFileSync(fixture('basic.jsonl'), join(dir, `${id}.jsonl`));
+  await scanAll();
+  assert.equal((await scanAll()).skipped, 1);
+  // Pretend an older version saved this summary.
+  const old = readSession(id);
+  delete old.parser;
+  writeSession(old);
+  assert.equal((await scanAll()).parsed, 1);
+  assert.equal(readSession(id).parser, PARSER_VERSION);
 });

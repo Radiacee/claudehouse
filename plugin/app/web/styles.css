@@ -302,7 +302,7 @@ a.btn:hover, button.btn:hover { border-color: var(--ink-2); }
 
 /* ---------- timeline ---------- */
 
-.log > h2, .tasks-block > h2, .section-head h2 {
+.log > h2, .log-head h2, .tasks-block > h2, .section-head h2 {
   font-size: 1.15rem;
   font-weight: 750;
   letter-spacing: -0.01em;
@@ -1072,3 +1072,7 @@ a.wbar:hover .bar-fill { filter: brightness(1.12); }
   body { background: #fff; }
   .entry { box-shadow: none; }
 }
+
+/* Newest first / oldest first switch */
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 2rem 0 1rem; }
+.log-head h2 { margin: 0; }
