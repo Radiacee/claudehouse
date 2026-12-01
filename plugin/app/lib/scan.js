@@ -59,6 +59,8 @@ export async function ingestTranscript(filePath, opts = {}) {
 /** Ingest every transcript under <claudeDir>/projects/<dir>/*.jsonl. */
 export async function scanAll(opts = {}) {
   const res = { total: 0, parsed: 0, skipped: 0, failed: 0 };
+  // A demo store shows sample data only; never mix the real sessions into it.
+  if (loadConfig().demo) return res;
   const root = join(claudeDir(), 'projects');
   let dirs;
   try { dirs = readdirSync(root, { withFileTypes: true }); } catch { return res; }

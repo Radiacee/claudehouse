@@ -19,7 +19,11 @@ Restart Claude Code, then open the dashboard:
 /worklog:dashboard
 ```
 
-It opens `http://127.0.0.1:4777/` in your browser. You need Node.js 18 or newer (Claude Code already requires it).
+It opens `http://127.0.0.1:4777/` in your browser. You need Node.js 18 or newer on your computer (check with `node -v`).
+
+### Check it is recording
+
+After one normal Claude Code session, run `node plugin/app/cli.js doctor` (or ask Claude to). "Last hook event" should show a recent time. If it says no hook events yet, the plugin is not enabled or `node` is not on the path Claude Code uses. The dashboard still shows your sessions either way, because those come from Claude Code's own session files; only desktop captures and long-term history depend on the hooks.
 
 ## What gets recorded, and from where
 
@@ -106,7 +110,8 @@ Chats appear as sessions marked `claude.ai`, grouped under their Project name (o
 - No live sync of claude.ai chats; import an export instead.
 - No side panel inside Claude Code yet; the dashboard is a browser page.
 - Claude Code deletes old session files (after 30 days by default). ClaudeHouse keeps its own summary of each session, so the history stays, but sessions deleted before you installed ClaudeHouse cannot be recovered.
-- Desktop capture has not been tested on a real screen yet (it was built on a machine without one).
+- Not yet tried on a real setup: the hooks firing inside a signed-in Claude Code session, desktop capture on a real screen (macOS, Windows or Linux), and Windows in general. All of it was built and tested on a Linux machine with no screen and no Claude sign-in. Run `doctor` after your first session to confirm.
+- The plugin version is pinned in `plugin/.claude-plugin/plugin.json`. After changing the code, raise `version` there or Claude Code keeps using the installed copy.
 
 ## Uninstall and data
 

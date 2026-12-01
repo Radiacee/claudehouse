@@ -74,3 +74,14 @@ test('fromTranscripts:false skips image extraction', async () => {
   await scanAll();
   assert.equal(readSession('33333333-3333-4333-8333-333333333333').shots.length, 0);
 });
+
+test('a demo store never scans the real sessions', async () => {
+  const { home, claude } = tmpHome();
+  const acme = join(claude, 'projects', '-Users-dev-sites-acme-shop');
+  mkdirSync(acme, { recursive: true });
+  copyFileSync(fixture('basic.jsonl'), join(acme, '11111111-1111-4111-8111-111111111111.jsonl'));
+  mkdirSync(home, { recursive: true });
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ demo: true }));
+  assert.deepEqual(await scanAll(), { total: 0, parsed: 0, skipped: 0, failed: 0 });
+  assert.equal(listSessions().length, 0);
+});
